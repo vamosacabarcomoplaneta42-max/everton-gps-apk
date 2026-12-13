@@ -20,6 +20,56 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Consertar texto quebrado
+        shell: python
+        run: |
+          import os, re
+
+          # caractere -> byte original (Windows-1252, com os bytes sem definicao)
+          byte_de = {}
+          for b in range(128, 256):
+              byte_de[chr(b)] = b
+              try:
+                  byte_de[bytes([b]).decode("cp1252")] = b
+              except UnicodeDecodeError:
+                  pass
+
+          def classe(ini, fim):
+              return "[" + "".join(re.escape(c) for c, b in byte_de.items() if ini <= b <= fim) + "]"
+
+          c = classe(0x80, 0xBF)
+          padrao = re.compile(
+              classe(0xC2, 0xDF) + c + "|" +
+              classe(0xE0, 0xEF) + c + "{2}|" +
+              classe(0xF0, 0xF4) + c + "{3}")
+
+          def consertar(m):
+              try:
+                  return bytes(byte_de[x] for x in m.group()).decode("utf-8")
+              except UnicodeDecodeError:
+                  return m.group()
+
+          ignorar = {".git", "node_modules", "build", ".gradle"}
+          for raiz, pastas, arquivos in os.walk("."):
+              pastas[:] = [p for p in pastas if p not in ignorar]
+              for nome in arquivos:
+                  if not nome.endswith((".html", ".js", ".css", ".json")):
+                      continue
+                  caminho = os.path.join(raiz, nome)
+                  try:
+                      with open(caminho, encoding="utf-8", newline="") as f:
+                          antes = f.read()
+                  except UnicodeDecodeError:
+                      print("PULADO (nao e UTF-8):", caminho)
+                      continue
+                  depois, anterior = antes, None
+                  while depois != anterior:
+                      anterior, depois = depois, padrao.sub(consertar, depois)
+                  if depois != antes:
+                      with open(caminho, "w", encoding="utf-8", newline="") as f:
+                          f.write(depois.lstrip("\ufeff"))
+                      print("Corrigido:", caminho)
+
       - name: Preparar o app (index.html e modo Família)
         run: |
           mkdir -p www
