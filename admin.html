@@ -623,5 +623,54 @@ document.addEventListener('click',function(){ initAudio(); },{once:true});
 </script>
 <script src="admin-planos.js"></script>
 <script src="radio-painel.js"></script>
+<script>
+/* Painel: mostra no mapa o ícone do tipo de veículo escolhido no app */
+(function(){
+  var ICONES={sedan:'🚗',hatch:'🚙',caminhoneta:'🛻',caminhao:'🚚',carreta:'🚛',van:'🚐',onibus:'🚌',
+    trailer:'🏕️',moto:'🏍️',bicicleta:'🚲',a_pe:'🚶',trator:'🚜',barco:'🚤',outro:'📍'};
+  function iconeDe(tipo){ return ICONES[tipo]||ICONES.sedan; }
+
+  function aplicar(tipo){
+    ICONE_VEICULO=iconeDe(tipo);
+    var el=marcadorVeiculo.getElement(), emoji=el&&el.querySelector('.veiculo-carro-emoji');
+    if(emoji) emoji.textContent=ICONE_VEICULO;
+  }
+
+  /* Tempo real e histórico */
+  var painelOriginal=atualizarPainelEletrico;
+  atualizarPainelEletrico=function(dados,anterior,opcoes){
+    painelOriginal(dados,anterior,opcoes);
+    if(dados&&dados.tipoVeiculo) aplicar(dados.tipoVeiculo);
+  };
+
+  /* Botão "Ver todos": um ícone para cada veículo */
+  var antigo=document.getElementById('btnVerTodos'), botao=antigo.cloneNode(true);
+  antigo.parentNode.replaceChild(botao,antigo);
+  botao.addEventListener('click',function(){
+    if(!EMPRESA_ID_ADMIN){ alert('Faça login'); return; }
+    var status=document.getElementById('statusModo');
+    status.textContent='Buscando todos...';
+    limparRotaAtual(); camadaTodos.clearLayers();
+    db.ref(caminhoVeiculos()).once('value').then(function(snap){
+      if(!snap.exists()){ alert('Nenhum veículo'); return; }
+      var pontos=[];
+      snap.forEach(function(child){
+        var atual=child.val()&&child.val().atual;
+        if(!atual||atual.lat==null||grupoDoAtual(atual)!==grupoAdmin) return;
+        var parado=(atual.velocidade||0)<=4;
+        var icone=L.divIcon({className:'',iconSize:[46,46],iconAnchor:[23,23],
+          html:'<div class="veiculo-carro'+(parado?' parado':'')+'"><span class="veiculo-carro-emoji">'+iconeDe(atual.tipoVeiculo)+'</span></div>'});
+        L.marker([atual.lat,atual.lon],{icon:icone}).addTo(camadaTodos)
+          .bindPopup('<b>'+escHtml(child.key.replace(/_/g,' '))+'</b><br>'+escHtml(atual.rua)+'<br>'+(Number(atual.velocidade)||0)+' km/h');
+        pontos.push([atual.lat,atual.lon]);
+      });
+      camadaTodos.addTo(map);
+      if(pontos.length===1) map.setView(pontos[0],16);
+      else if(pontos.length) map.fitBounds(L.latLngBounds(pontos),{padding:[80,80],maxZoom:16});
+      status.textContent=pontos.length+(grupoAdmin==='familia'?' pessoa(s) no mapa':' veículo(s) no mapa');
+    });
+  });
+})();
+</script>
 </body>
 </html>
