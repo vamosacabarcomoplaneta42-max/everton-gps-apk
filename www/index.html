@@ -2860,22 +2860,12 @@ setInterval(function() {
             var p = nativo();
             if (p && nativoOk) {
                 iniciando = true;
-                var comecar = function () {
-                    try {
-                        p.start({ language: 'pt-BR', maxResults: 3, partialResults: true, popup: false }).then(function (r) {
-                            if (r && r.matches) r.matches.forEach(ouviu);
-                            setTimeout(function () { iniciando = false; }, 1200);
-                        }).catch(function (er) {
-                            setTimeout(function () { iniciando = false; }, 1500);
-                            if (er && er.message && !/already|listening|busy/i.test(er.message)) status('⚠️ Voz: ' + er.message);
-                        });
-                    } catch (e) { iniciando = false; }
-                };
-                // só inicia se já não estiver escutando (reiniciar a cada segundo derrubava a escuta)
                 try {
-                    if (p.isListening) p.isListening().then(function (r) { if (r && r.isListening) iniciando = false; else comecar(); }).catch(comecar);
-                    else comecar();
-                } catch (e) { comecar(); }
+                    p.start({ language: 'pt-BR', maxResults: 3, partialResults: true, popup: false }).then(function (r) {
+                        iniciando = false;
+                        if (r && r.matches) r.matches.forEach(ouviu);
+                    }).catch(function () { iniciando = false; });
+                } catch (e) { iniciando = false; }
                 return;
             }
             var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -2964,7 +2954,7 @@ setInterval(function() {
                     seguir();
                 }).catch(seguir);
             } else seguir();
-            if (!vigia) vigia = setInterval(function () { if (ativo && !ocupado && !document.hidden) iniciarEscuta(); }, 1500);
+            if (!vigia) vigia = setInterval(function () { if (ativo && !ocupado && !document.hidden) iniciarEscuta(); }, 3000);
         }
         function desligar() {
             ativo = false; ocupado = false; pintar(); pararEscuta();
