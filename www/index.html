@@ -2594,7 +2594,7 @@ setInterval(function() {
     var recibos = {}, refRecibos = null, recibosCarregados = false, pendRec = {}, nivelEnviado = {}, filaRec = {}, timerRec = null, minhasMsgs = {}, textosNaoLidos = [];
     var reprodutor = new Audio();   // um único player, reaproveitado a cada áudio recebido
 
-    function status(txt) { elStatus.textContent = txt || ''; }
+    function status(txt) { elStatus.textContent = txt || ''; try { if (window._mlToast) window._mlToast(txt); } catch (e) {} }
 
     function nomeUsuario() {
         var salvo = '';
@@ -2839,7 +2839,7 @@ setInterval(function() {
         if (!elMl) return;
         var ativo = false, ocupado = false, recWeb = null, nativoOk = false, vigia = null, iniciando = false;
         function norm(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
-        function gatilho(t) { return /\b(o\.?\s?k\.?|okay|okei|oquei|oke|ok)[\s,.!-]*(radio|radios|hadio|rario)\b/.test(norm(t)); }
+        function gatilho(t) { return /\b(o\.?\s?k\.?|okay|okei|oquei|oke|okey|ouke|hoquei|ok)[\s,.!-]*(radio|radios|hadio|rario|ardio|rádio)\b/.test(norm(t)); }
         function nativo() { var P = window.Capacitor && window.Capacitor.Plugins; return (P && P.SpeechRecognition) || null; }
         function pintar() {
             elMl.textContent = ativo ? '🗣️ Mão livre: LIGADA — diga “Ok Rádio”' : '🗣️ Mão livre: DESLIGADA (“Ok Rádio”)';
@@ -2954,7 +2954,7 @@ setInterval(function() {
                     seguir();
                 }).catch(seguir);
             } else seguir();
-            if (!vigia) vigia = setInterval(function () { if (ativo && !ocupado && !document.hidden) iniciarEscuta(); }, 3000);
+            if (!vigia) vigia = setInterval(function () { if (ativo && !ocupado && !document.hidden) iniciarEscuta(); }, 1000);
         }
         function desligar() {
             ativo = false; ocupado = false; pintar(); pararEscuta();
@@ -2963,6 +2963,27 @@ setInterval(function() {
         }
         elMl.addEventListener('click', function () { if (ativo) { desligar(); status('Mão livre desligada.'); } else ligar(); });
         document.addEventListener('visibilitychange', function () { if (ativo && !document.hidden && !ocupado) setTimeout(iniciarEscuta, 600); });
+        // botão pequeno ao lado do botão do rádio (liga/desliga sem abrir o rádio) + aviso na tela com o rádio fechado
+        var flut = document.createElement('button');
+        flut.id = 'rdMlFlut'; flut.type = 'button'; flut.textContent = '🗣️';
+        flut.style.cssText = 'position:fixed;left:22px;bottom:84px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.35);z-index:1100;font-size:1.2em;padding:0;display:none;background:#1b2a38;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.5);';
+        document.body.appendChild(flut);
+        flut.addEventListener('click', function () { elMl.click(); });
+        var toast = document.createElement('div');
+        toast.style.cssText = 'position:fixed;left:12px;right:12px;bottom:150px;z-index:1200;display:none;background:rgba(10,20,30,.92);color:#fff;border-radius:12px;padding:12px 14px;font-size:.95em;text-align:center;border:1px solid rgba(255,255,255,.2);';
+        document.body.appendChild(toast);
+        var tToast = null;
+        window._mlToast = function (txt) {
+            if (!ativo || painelAberto || !txt) return;
+            if (/^✅ Enviado/.test(txt)) bip();
+            toast.textContent = txt; toast.style.display = 'block';
+            clearTimeout(tToast); tToast = setTimeout(function () { toast.style.display = 'none'; }, 3500);
+        };
+        setInterval(function () {
+            var bt = document.getElementById('rdBotao');
+            flut.style.display = (bt && getComputedStyle(bt).display !== 'none' && !painelAberto) ? 'block' : 'none';
+            flut.style.background = ativo ? '#1fa86a' : '#1b2a38';
+        }, 700);
         pintar();
         // lembra que estava ligada
         var _t = setInterval(function () {
@@ -3206,4 +3227,4 @@ setInterval(function() {
 
 </script>
 </body>
-            </html>
+    </html>
