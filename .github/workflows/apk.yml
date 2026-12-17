@@ -40,13 +40,6 @@ jobs:
       - name: Instalar dependências
         run: npm install
 
-      - name: Plugin de voz (mão livre "Ok Rádio")
-        continue-on-error: true
-        run: |
-          major=$(node -p "require('./node_modules/@capacitor/core/package.json').version.split('.')[0]")
-          echo "Capacitor major: $major"
-          npm install "@capacitor-community/speech-recognition@^${major}.0.0" || npm install "@capacitor-community/speech-recognition@latest"
-
       - name: Criar projeto Android
         run: npx cap add android
 
