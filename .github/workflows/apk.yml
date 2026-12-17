@@ -77,6 +77,10 @@ jobs:
             sed -i 's#<application#<uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <application#' "$m"
           fi
           grep -q 'android.permission.RECORD_AUDIO' "$m" || { echo "ERRO: não consegui adicionar RECORD_AUDIO"; exit 1; }
+          if ! grep -q 'android.permission.MODIFY_AUDIO_SETTINGS' "$m"; then
+            sed -i 's#<application#<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <application#' "$m"
+          fi
+          grep -q 'android.permission.MODIFY_AUDIO_SETTINGS' "$m" || { echo "ERRO: não consegui adicionar MODIFY_AUDIO_SETTINGS"; exit 1; }
 
       - name: Copiar o app para o Android
         run: npx cap sync android
